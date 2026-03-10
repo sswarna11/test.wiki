@@ -34,38 +34,33 @@ pruneJobs.sh <PROJECT_NAME> --keep-days <number> [OPTIONS]
 Prune all jobs in a project:
 
 ```
-pruneJobs.sh MyProject --keep-runs 10
-pruneJobs.sh MyProject --keep-days 30
+pruneJobs.sh DSTest_cleanup --keep-runs 10 --threads 10
+pruneJobs.sh DSTest_cleanup --keep-days 30 --threads 8
 ```
 
 Prune a single job:
 
 ```
-pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-runs 5
-pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-days 7
+pruneJobs.sh DSTest_cleanup --job "RowgenToPeek.DataStage job" --keep-runs 5
+pruneJobs.sh DSTest_cleanup --job "RowgenToPeek.DataStage job" --keep-days 7
 ```
 
 Prune multiple jobs from a file:
 
 ```
-pruneJobs.sh MyProject --input-file jobs_list.txt --keep-runs 10
-pruneJobs.sh MyProject --input-file jobs_list.txt --keep-days 30
+pruneJobs.sh DSTest_cleanup --input-file jobs_list.txt --keep-runs 10
+pruneJobs.sh DSTest_cleanup --input-file jobs_list.txt --keep-days 30
 ```
 
-Save failed jobs to a log file:
+Save failed jobs to a file: Failed jobs will be saved to logs/failed_<PROJECT>_<timestamp>.txt. 
 
 ```
-pruneJobs.sh MyProject --keep-runs 10 --save-failures
-pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-days 7 --save-failures
-```
-
-Combine options:
+pruneJobs.sh DSTest_cleanup --keep-runs 10 --save-failures
 
 ```
-pruneJobs.sh MyProject --input-file jobs_list.txt --keep-runs 5 --save-failures
-pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-days 7 --save-failures --threads 10
+User can use the Failed job list from above command and run the script on only failed jobs
+pruneJobs.sh DSTest_cleanup --input-file logs/failed_<PROJECT>_<timestamp>.txt --keep-days 30 
 ```
-
 
 Ex: Run the script with keep-runs 10 option on whole project. If the threads is not specified, default it will use 5.
 
@@ -148,81 +143,6 @@ Update the project default job run retention policy to the desired value for all
 
 Changes to project default retention settings apply only to newly created jobs. Existing jobs are not affected by default retention changes.
 
----
-
-## Script 1: pruneJobs.sh
-
-Use the `pruneJobs.sh` script to clean up existing job runs.
-
-Prerequisites: `cpdctl` must be configured before running the script.
-
-### Command Syntax
-
-```
-pruneJobs.sh <PROJECT_NAME> --keep-runs <number> [OPTIONS]
-pruneJobs.sh <PROJECT_NAME> --keep-days <number> [OPTIONS]
-```
-
-### Available Options
-
-```
---keep-runs <number>     Number of most recent job runs to keep (mutually exclusive with --keep-days)
---keep-days <number>     Keep job runs from the last N days (mutually exclusive with --keep-runs)
---job "<JOB_NAME>"       Prune a specific job only (mutually exclusive with --input-file). This field is optional
---input-file <file>      File containing list of job names, one per line (mutually exclusive with --job). This field is optional
---save-failures          Save failed job names to logs/failed_<PROJECT>_<timestamp>.txt. This field is optional
---threads <number>       Number of parallel threads to use (default: 5). This field is optional
-
-```
-
-### Usage Examples
-
-Prune all jobs in a project:
-
-```
-pruneJobs.sh MyProject --keep-runs 10
-pruneJobs.sh MyProject --keep-days 30
-```
-
-Prune a single job:
-
-```
-pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-runs 5
-pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-days 7
-```
-
-Prune multiple jobs from a file:
-
-```
-pruneJobs.sh MyProject --input-file jobs_list.txt --keep-runs 10
-pruneJobs.sh MyProject --input-file jobs_list.txt --keep-days 30
-```
-
-Save failed jobs to a log file:
-
-```
-pruneJobs.sh MyProject --keep-runs 10 --save-failures
-pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-days 7 --save-failures
-```
-
-Combine options:
-
-```
-pruneJobs.sh MyProject --input-file jobs_list.txt --keep-runs 5 --save-failures
-pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-days 7 --save-failures --threads 10
-```
-
-### Script Features
-
-- Automatic retry: Failed operations are retried up to 3 times
-- Failure tracking: Use `--save-failures` to save failed job names to a log file in the `logs/` directory
-- Input file updates: When using `--input-file`, the file is automatically updated with only failed jobs after execution
-- Validation: Ensures positive integer values for retention parameters
-
----
-
-## Script 2: jobRunHistoryRetention.sh
-
 Use the `jobRunHistoryRetention.sh` script to configure retention policies for existing jobs.
 
 Prerequisites: `cpdctl` must be configured before running the script.
@@ -280,11 +200,6 @@ Combine options:
 jobRunHistoryRetention.sh MyProject --input-file jobs_list.txt --runs 5 --save-failures
 ```
 
-### Script Features
-
-- Automatic retry: Failed operations are retried up to 3 times
-- Failure tracking: Use `--save-failures` to save failed job names to a log file in the `logs/` directory
-- Input file updates: When using `--input-file`, the file is automatically updated with only failed jobs after execution
 
 ### When Retention Policy Takes Effect
 
@@ -294,7 +209,3 @@ The retention policy is triggered in the following scenarios:
 - When a job run is patched to a finished state
 
 ---
-
-## Additional Resources
-
-For more information and the latest scripts, visit the [IBM DataStage GitHub repository](https://github.com/IBM/DataStage/tree/main/dsjob/blogs).
