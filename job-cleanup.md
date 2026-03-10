@@ -56,9 +56,11 @@ Save failed jobs to a file: Failed jobs will be saved to logs/failed_<PROJECT>_<
 
 ```
 pruneJobs.sh DSTest_cleanup --keep-runs 10 --save-failures
+```
+
+User can use the Failed job list from above command and run the script on only failed jobs
 
 ```
-User can use the Failed job list from above command and run the script on only failed jobs
 pruneJobs.sh DSTest_cleanup --input-file logs/failed_<PROJECT>_<timestamp>.txt --keep-days 30 
 ```
 
@@ -135,77 +137,3 @@ After prune the job will have 10 runs.
 
 ### Step 2: Set Retention Policy for Existing Jobs
 
-Use the `jobRunHistoryRetention.sh` script to configure retention policies for existing jobs.
-
-### Step 3: Update Project Default Retention Policy
-
-Update the project default job run retention policy to the desired value for all future jobs created in the project.
-
-Changes to project default retention settings apply only to newly created jobs. Existing jobs are not affected by default retention changes.
-
-Use the `jobRunHistoryRetention.sh` script to configure retention policies for existing jobs.
-
-Prerequisites: `cpdctl` must be configured before running the script.
-
-### Command Syntax
-
-```
-jobRunHistoryRetention.sh <PROJECT_NAME> --runs <number> [OPTIONS]
-jobRunHistoryRetention.sh <PROJECT_NAME> --days <number> [OPTIONS]
-```
-
-### Available Options
-
-```
---runs <number>          Number of job runs to keep (mutually exclusive with --days)
---days <number>          Number of days to keep job runs (mutually exclusive with --runs)
---job "<JOB_NAME>"       Apply to a specific job only (mutually exclusive with --input-file)
---input-file <file>      File containing list of job names, one per line (mutually exclusive with --job)
---save-failures          Save failed job names to logs/failed_<PROJECT>_<timestamp>.txt
-```
-
-### Usage Examples
-
-Set retention for all jobs in a project:
-
-```
-jobRunHistoryRetention.sh MyProject --runs 10
-jobRunHistoryRetention.sh MyProject --days 30
-```
-
-Set retention for a single job:
-
-```
-jobRunHistoryRetention.sh MyProject --job "ETL_Daily_Load.DataStage job" --runs 5
-jobRunHistoryRetention.sh MyProject --job "SQ_Load.DataStage sequence" --days 7
-```
-
-Set retention for multiple jobs from a file:
-
-```
-jobRunHistoryRetention.sh MyProject --input-file jobs_list.txt --runs 10
-jobRunHistoryRetention.sh MyProject --input-file jobs_list.txt --days 30
-```
-
-Save failed jobs to a log file:
-
-```
-jobRunHistoryRetention.sh MyProject --runs 10 --save-failures
-jobRunHistoryRetention.sh MyProject --job "ETL_Daily_Load.DataStage job" --days 7 --save-failures
-```
-
-Combine options:
-
-```
-jobRunHistoryRetention.sh MyProject --input-file jobs_list.txt --runs 5 --save-failures
-```
-
-
-### When Retention Policy Takes Effect
-
-The retention policy is triggered in the following scenarios:
-- When a job is created with a retention policy
-- When a job is updated with a retention policy
-- When a job run is patched to a finished state
-
----
