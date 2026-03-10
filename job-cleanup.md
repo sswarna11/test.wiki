@@ -4,27 +4,70 @@ Job run logs and artifacts are stored in the file-api-claim PVC at `/mnt/asset_f
 
 In DataStage versions CPD 5.3.1 and earlier, the default project job run retention is set to "No limit". This means job run logs accumulate indefinitely, leading to storage issues.
 
-### Example Scenario
-
-A project has the default job run retention policy set to "No Limit," and a large number of files exist under `/mnt/asset_file_api/projects/<PROJECT_ID>/assets/job_run/log` in the asset-files-api pod.
-
-Current Project Setting:
-
-![Project Job Run Retention Settings](ProjectJobRunRetentionSettings.png)
-
-### Solution: Three-Step Cleanup Process
-
 To properly manage job run retention in DataStage, follow these steps in this order:
 
 ### Step 1: Cleanup Existing Job Runs
 
-Use the `pruneJobs.sh` script to remove old job runs from existing jobs. This process may take several hours depending on the number of runs in each job. Run this script during a maintenance window when no jobs are scheduled, as it may impact job run performance.
+Use the `pruneJobs.sh` script to remove old job runs from existing jobs. This process may take several hours depending on the number of runs in each job. Run this script during a maintenance window when no jobs are scheduled, as it may impact job run performance. Script will retry Failed operations up to 3 times.
 
-When `cpdctl` is configured with version 1.8.145 or later, the script supports the `--threads` option for parallel job runs cleanup. Earlier versions only supported threading for jobs, not job runs.
+### Command Syntax
 
-Check from UI for one of the job, how many job runs are there before running the script.
+```
+pruneJobs.sh <PROJECT_NAME> --keep-runs <number> [OPTIONS]
+pruneJobs.sh <PROJECT_NAME> --keep-days <number> [OPTIONS]
+```
 
-Run the script with keep-runs 10 option on whole project. If the threads is not specified, default it will use 5.
+### Available Options
+
+```
+--keep-runs <number>     Number of most recent job runs to keep (mutually exclusive with --keep-days)
+--keep-days <number>     Keep job runs from the last N days (mutually exclusive with --keep-runs)
+--job "<JOB_NAME>"       Prune a specific job only (mutually exclusive with --input-file). This field is optional
+--input-file <file>      File containing list of job names, one per line (mutually exclusive with --job). This field is optional
+--save-failures          Save failed job names to logs/failed_<PROJECT>_<timestamp>.txt. This field is optional
+--threads <number>       Number of parallel threads to use (default: 5). This field is optional
+
+```
+
+### Usage Examples
+
+Prune all jobs in a project:
+
+```
+pruneJobs.sh MyProject --keep-runs 10
+pruneJobs.sh MyProject --keep-days 30
+```
+
+Prune a single job:
+
+```
+pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-runs 5
+pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-days 7
+```
+
+Prune multiple jobs from a file:
+
+```
+pruneJobs.sh MyProject --input-file jobs_list.txt --keep-runs 10
+pruneJobs.sh MyProject --input-file jobs_list.txt --keep-days 30
+```
+
+Save failed jobs to a log file:
+
+```
+pruneJobs.sh MyProject --keep-runs 10 --save-failures
+pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-days 7 --save-failures
+```
+
+Combine options:
+
+```
+pruneJobs.sh MyProject --input-file jobs_list.txt --keep-runs 5 --save-failures
+pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-days 7 --save-failures --threads 10
+```
+
+
+Ex: Run the script with keep-runs 10 option on whole project. If the threads is not specified, default it will use 5.
 
 ```
 pruneJobs.sh DSTest_cleanup --keep-runs 10
@@ -125,9 +168,11 @@ pruneJobs.sh <PROJECT_NAME> --keep-days <number> [OPTIONS]
 ```
 --keep-runs <number>     Number of most recent job runs to keep (mutually exclusive with --keep-days)
 --keep-days <number>     Keep job runs from the last N days (mutually exclusive with --keep-runs)
---job "<JOB_NAME>"       Prune a specific job only (mutually exclusive with --input-file)
---input-file <file>      File containing list of job names, one per line (mutually exclusive with --job)
---save-failures          Save failed job names to logs/failed_<PROJECT>_<timestamp>.txt
+--job "<JOB_NAME>"       Prune a specific job only (mutually exclusive with --input-file). This field is optional
+--input-file <file>      File containing list of job names, one per line (mutually exclusive with --job). This field is optional
+--save-failures          Save failed job names to logs/failed_<PROJECT>_<timestamp>.txt. This field is optional
+--threads <number>       Number of parallel threads to use (default: 5). This field is optional
+
 ```
 
 ### Usage Examples
@@ -142,8 +187,8 @@ pruneJobs.sh MyProject --keep-days 30
 Prune a single job:
 
 ```
-pruneJobs.sh MyProject --job "ETL_Daily_Load" --keep-runs 5
-pruneJobs.sh MyProject --job "Data_Transform" --keep-days 7
+pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-runs 5
+pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-days 7
 ```
 
 Prune multiple jobs from a file:
@@ -157,13 +202,14 @@ Save failed jobs to a log file:
 
 ```
 pruneJobs.sh MyProject --keep-runs 10 --save-failures
-pruneJobs.sh MyProject --job "ETL_Job" --keep-days 7 --save-failures
+pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-days 7 --save-failures
 ```
 
 Combine options:
 
 ```
 pruneJobs.sh MyProject --input-file jobs_list.txt --keep-runs 5 --save-failures
+pruneJobs.sh MyProject --job "RowgenToPeek.DataStage job" --keep-days 7 --save-failures --threads 10
 ```
 
 ### Script Features
